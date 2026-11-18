@@ -14,10 +14,6 @@ def env(name: str, default: str | None = None) -> str | None:
     return os.getenv(name, default)
 
 
-def env_bool(name: str, default: bool = False) -> bool:
-    return str(env(name, str(default))).lower() in ("1", "true", "yes", "on")
-
-
 @dataclass
 class Settings:
     database_url: str
@@ -25,8 +21,6 @@ class Settings:
     jwt_expire_minutes: int
     admin_username: str
     admin_password: str
-    redis_enabled: bool
-    redis_url: str
     worker_interval: int
     expiry_warn_days: int
 
@@ -48,8 +42,6 @@ def load_settings() -> Settings:
         jwt_expire_minutes=int(env("JWT_EXPIRE_MINUTES", "60")),
         admin_username=env("ADMIN_USERNAME", "admin"),
         admin_password=env("ADMIN_PASSWORD", "admin"),
-        redis_enabled=env_bool("REDIS_ENABLED", False),
-        redis_url=env("REDIS_URL", "redis://redis:6379/0"),
         worker_interval=int(env("WORKER_INTERVAL_SECONDS", "60")),
         expiry_warn_days=int(env("EXPIRY_WARN_DAYS", "30")),
     )

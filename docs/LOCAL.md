@@ -2,9 +2,9 @@
 
 ## Что нужно
 
-- Docker Desktop с бэкендом WSL2 (в настройках должна стоять галочка «Use the WSL 2 based engine»).
-- Git и VS Code.
-- Свободный порт 8080 (или другой, его можно изменить в `.env`).
+* Docker Desktop с бэкендом WSL2 (в настройках должна стоять галочка «Use the WSL 2 based engine»).
+* Git и VS Code.
+* Свободный порт 8080 (или другой, его можно изменить в `.env`).
 
 Проверка:
 
@@ -23,12 +23,11 @@ Copy-Item .env.example .env
 code .env
 ```
 
-Замените все значения `change_me_...` на свои. `JWT_SECRET` должен быть длинным (от 32 символов).
-Файл `.env` в Git не попадает.
+Замените все значения `change_me_...` на свои. `JWT_SECRET` должен быть длинным (от 32 символов). Файл `.env` в Git не попадает.
 
 ## Шаг 2. Запуск
 
-8 контейнеров:
+5 контейнеров:
 
 ```powershell
 docker compose up -d --build
@@ -42,7 +41,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Ожидание: у всех сервисов статус `Up` и `(healthy)`. Grafana может стать healthy через минуту.
+Ожидание: у всех сервисов статус `Up` и `(healthy)`.
 
 ## Шаг 3. Демо-данные
 
@@ -54,15 +53,12 @@ docker compose exec api python -m api.seed
 
 ## Шаг 4. Вход
 
-| Что | Адрес | Логин и пароль |
-|---|---|---|
-| Приложение | http://localhost:8080 | `admin`, пароль из `ADMIN_PASSWORD` |
-| Только чтение | то же | `viewer`, пароль из `VIEWER_PASSWORD` |
-| Grafana | http://localhost:8080/grafana/ | `admin`, пароль из `GRAFANA_ADMIN_PASSWORD` |
-| Prometheus | http://localhost:8080/prometheus/ | без входа |
+| Что                    | Адрес            | Логин и пароль                           |
+| --------------------------- | ----------------------- | ------------------------------------------------------ |
+| Приложение      | http://localhost:8080 | `admin`, пароль из`ADMIN_PASSWORD`   |
+| Только чтение | то же             | `viewer`, пароль из`VIEWER_PASSWORD` |
 
-Админ создаётся при первом старте сервиса auth из `ADMIN_USERNAME` и `ADMIN_PASSWORD`.
-Если вы потом поменяли пароль в `.env`, а база уже создана, пароль не изменится. Либо смените пароль через раздел «Пользователи», либо удалите данные: `docker compose down -v`.
+Админ создаётся при первом старте сервиса auth из `ADMIN_USERNAME` и `ADMIN_PASSWORD`. Если вы потом поменяли пароль в `.env`, а база уже создана, пароль не изменится. Либо смените пароль через раздел «Пользователи», либо удалите данные: `docker compose down -v`.
 
 Worker проверяет лицензии раз в `WORKER_INTERVAL_SECONDS` секунд (в `.env` по умолчанию 60). Уведомления появятся в разделе «Уведомления» через минуту после демо-данных.
 
@@ -78,10 +74,10 @@ docker network inspect licenses_db-net
 Ожидание в `Containers`: только `postgres`, `api`, `auth`, `worker`.
 
 ```powershell
-docker network inspect licenses_frontend-net
+docker network inspect licenses_front-net
 ```
 
-Ожидание: только `gateway`.
+Ожидание: только `gateway`, `api`, `auth`.
 
 Запросы между контейнерами по именам сервисов:
 
@@ -126,12 +122,11 @@ cd ..\frontend ; npm install ; npm run dev    # http://localhost:5173
 
 ## Частые ошибки
 
-| Симптом | Причина и решение |
-|---|---|
-| `Задайте POSTGRES_PASSWORD в файле .env` | нет файла `.env`. Выполните `Copy-Item .env.example .env` |
-| `port is already allocated` или `bind: Only one usage` | порт занят. Поменяйте `GATEWAY_PORT` в `.env` |
-| `docker: error during connect` | Docker Desktop не запущен |
-| `api` постоянно перезапускается | смотрите `docker compose logs api`. Чаще всего БД ещё стартует, подождите минуту |
-| Вход не работает после смены пароля в `.env` | админ уже создан со старым паролем, см. выше |
-| Grafana показывает «No data» | подождите 1 минуту и откройте приложение, чтобы появились запросы |
-| В Grafana ссылка ведёт на пустую страницу | заходите по адресу со слешем в конце: `/grafana/` |
+| Симптом                                                                 | Причина и решение                                                                                                 |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `Задайте POSTGRES_PASSWORD в файле .env`                      | нет файла`.env`. Выполните`Copy-Item .env.example .env`                                                 |
+| `port is already allocated`или`bind: Only one usage`                | порт занят. Поменяйте`GATEWAY_PORT`в`.env`                                                            |
+| `docker: error during connect`                                             | Docker Desktop не запущен                                                                                               |
+| `api`постоянно перезапускается                     | смотрите`docker compose logs api`. Чаще всего БД ещё стартует, подождите минуту |
+| Вход не работает после смены пароля в`.env` | админ уже создан со старым паролем, см. выше                                                  |
+

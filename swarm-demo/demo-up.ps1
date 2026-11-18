@@ -40,9 +40,6 @@ docker exec manager rm -rf /stack
 docker exec manager mkdir -p /stack
 docker cp swarm manager:/stack/swarm
 docker cp scripts manager:/stack/scripts
-docker cp monitoring manager:/stack/monitoring
-docker exec manager mkdir -p /stack/gateway
-docker cp gateway/monitoring-proxy.conf manager:/stack/gateway/monitoring-proxy.conf
 
 Write-Host "6/6 Деплой стека"
 docker exec -e REGISTRY=registry:5000 -e TAG=demo -e GATEWAY_PORT=8088 `

@@ -9,5 +9,4 @@ __pycache__/
 .ruff_cache/
 *.db
 *.zip
-k8s/secrets.env
 report*.md

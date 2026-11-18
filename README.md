@@ -6,18 +6,16 @@
 
 ## Что внутри
 
-| Сервис | Технология | Зачем |
+| Контейнер | Технология | Зачем |
 |---|---|---|
 | gateway | nginx | единая точка входа, отдаёт статику Vue, проксирует `/api` и `/auth` |
-| api | FastAPI | лицензии, ПО, сотрудники, назначения, дашборд, метрики |
+| api | FastAPI | лицензии, ПО, сотрудники, назначения, дашборд |
 | auth | FastAPI | вход, JWT, пользователи (роли admin и viewer) |
 | worker | Python | раз в N секунд создаёт уведомления об истекающих лицензиях и нехватке мест |
 | postgres | PostgreSQL 16 | хранение данных |
-| redis | Redis 7 | необязательный кэш дашборда |
-| prometheus | Prometheus | сбор метрик |
-| grafana | Grafana | готовый дашборд |
 
-Всего 8 контейнеров.
+Всего 5 контейнеров. В GHCR публикуются 4 образа (`lic-gateway`, `lic-api`, `lic-auth`, `lic-worker`), потому что postgres берётся готовым образом с Docker Hub.
+Кластер: Docker Swarm.
 
 ## Схема
 
@@ -29,10 +27,6 @@ flowchart LR
   A --> P[(postgres)]
   H --> P
   W[worker] --> P
-  A -.необязательно.-> R[(redis)]
-  PR[prometheus] -.метрики.-> A
-  PR -.метрики.-> H
-  GR[grafana] --> PR
 ```
 
 Подробнее: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -43,12 +37,12 @@ flowchart LR
 
 ```powershell
 Copy-Item .env.example .env        # затем откройте .env и замените все change_me_...
-docker compose up -d --build       # 8 контейнеров
+docker compose up -d --build       # 5 контейнеров
 docker compose exec api python -m api.seed   # демо-данные
 ```
 
 Откройте http://localhost:8080 и войдите как `admin` с паролем из `ADMIN_PASSWORD` в `.env`.
-Демо-пользователь для чтения: `viewer`, пароль из `VIEWER_PASSWORD`. Grafana: http://localhost:8080/grafana/.
+Демо-пользователь для чтения: `viewer`, пароль из `VIEWER_PASSWORD`.
 
 ## Скриншоты интерфейса
 
@@ -59,8 +53,6 @@ docker compose exec api python -m api.seed   # демо-данные
 ![Назначения](assets/05-assignments.png)
 ![Уведомления](assets/06-notifications.png)
 ![Пользователи](assets/07-users.png)
-![Grafana](assets/grafana.png)
-![Prometheus](assets/prometheus.png)
 
 ## Документация
 
@@ -70,9 +62,7 @@ docker compose exec api python -m api.seed   # демо-данные
 | [docs/LOCAL.md](docs/LOCAL.md) | запуск на Windows, проверка сетей |
 | [docs/VPS.md](docs/VPS.md) | подготовка сервера, первый деплой, ProxyPass, удаление |
 | [docs/SWARM.md](docs/SWARM.md) | Docker Swarm, кластер из 3 узлов, демонстрация для защиты |
-| [docs/K8S.md](docs/K8S.md) | Kubernetes в kind, разбор манифестов |
 | [docs/CICD.md](docs/CICD.md) | GitHub Actions, секреты, SSH-ключ, откат |
-| [docs/MONITORING.md](docs/MONITORING.md) | Prometheus и Grafana |
 | [docs/TESTING.md](docs/TESTING.md) | тесты и проверки отказоустойчивости |
 
 ## Структура репозитория
@@ -80,12 +70,9 @@ docker compose exec api python -m api.seed   # демо-данные
 ```
 backend/            FastAPI-сервисы api, auth, worker, общий код common, тесты, один Dockerfile на три образа
 frontend/           Vue 3 + Vite
-gateway/            Dockerfile и конфиги nginx
-monitoring/         Prometheus и Grafana (дашборд подключается из файлов)
+gateway/            Dockerfile и конфиг nginx
 swarm/              stack-файл Docker Swarm
 swarm-demo/         кластер из 3 узлов на docker:dind и скрипты демонстрации
-k8s/                манифесты Kubernetes, конфиг kind, kustomization
-k8s-ghcr/           вариант манифестов с образами из GHCR
 scripts/            деплой, откат, секреты Swarm, проверка сетей
 .github/workflows/  CI/CD
 docs/               документация
@@ -100,6 +87,4 @@ docker-compose.yml  запуск для разработки и демонстр
 |---|---|
 | `.env` | все `change_me_...` |
 | GitHub, секреты Actions | см. [docs/CICD.md](docs/CICD.md) |
-| `k8s/secrets.env` | копия `secrets.env.example` с вашими значениями |
-| `k8s-ghcr/kustomization.yaml` | `OWNER` и `TAG` |
 | VPS | IP или имя сервера, порт gateway (по умолчанию 8088) |

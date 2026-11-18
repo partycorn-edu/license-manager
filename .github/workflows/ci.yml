@@ -93,8 +93,6 @@ jobs:
           ADMIN_USERNAME=admin
           ADMIN_PASSWORD=ci_admin_password
           VIEWER_PASSWORD=ci_viewer_password
-          REDIS_ENABLED=true
-          GRAFANA_ADMIN_PASSWORD=ci_grafana_password
           ENVEOF
           sed -i 's/^ *//' .env
       - name: Сборка и запуск
@@ -125,15 +123,6 @@ jobs:
           pg_port="$(docker port licenses-postgres-1 5432 2>/dev/null || true)"
           echo "docker port licenses-postgres-1 5432: [$pg_port]"
           test -z "$pg_port" || { echo "FAIL: postgres опубликован наружу"; exit 1; }
-          # метрики api видит Prometheus (ждём первый успешный scrape, интервал 15с)
-          ok=""
-          for i in $(seq 1 12); do
-            if docker compose exec -T prometheus wget -qO- 'http://localhost:9090/api/v1/targets' | grep -q '"health":"up"'; then
-              ok=1; break
-            fi
-            sleep 5
-          done
-          test -n "$ok" || { docker compose exec -T prometheus wget -qO- 'http://localhost:9090/api/v1/targets' || true; exit 1; }
       - name: Логи при ошибке
         if: failure()
         run: docker compose ps -a && docker compose logs --tail=80
@@ -189,7 +178,7 @@ jobs:
           if [ "$state" != "active" ]; then docker swarm init; fi
       - name: Копируем файлы стека на сервер
         run: |
-          tar czf - swarm scripts monitoring gateway/monitoring-proxy.conf \
+          tar czf - swarm scripts \
             | ssh $SSH_OPTS "$TARGET" 'mkdir -p ~/licenses && tar xzf - -C ~/licenses'
       - name: docker login в GHCR на сервере (токен только на чтение)
         if: vars.VPS_HOST != '' && vars.VPS_USER != ''

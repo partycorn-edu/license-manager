@@ -1,4 +1,4 @@
-# Разработка и локальная демонстрация (8 контейнеров).
+# Разработка и локальная демонстрация (5 контейнеров).
 # Запуск: docker compose up -d --build
 name: licenses
 
@@ -16,12 +16,10 @@ services:
     image: ${REGISTRY:-local}/lic-gateway:${TAG:-local}
     ports:
       - "${GATEWAY_PORT:-8080}:8080"
-    volumes:
-      - ./gateway/monitoring-proxy.conf:/etc/nginx/extra/monitoring-proxy.conf:ro
     depends_on:
       api: { condition: service_healthy }
       auth: { condition: service_healthy }
-    networks: [frontend-net, backend-net, monitoring-net]
+    networks: [front-net]
     restart: unless-stopped
     deploy: { resources: { limits: { memory: 64M } } }
 
@@ -30,13 +28,11 @@ services:
     image: ${REGISTRY:-local}/lic-api:${TAG:-local}
     environment:
       <<: *backend-env
-      REDIS_ENABLED: ${REDIS_ENABLED:-true}
-      REDIS_URL: redis://redis:6379/0
       EXPIRY_WARN_DAYS: ${EXPIRY_WARN_DAYS:-30}
       VIEWER_PASSWORD: ${VIEWER_PASSWORD:?Задайте VIEWER_PASSWORD в файле .env}
     depends_on:
       postgres: { condition: service_healthy }
-    networks: [backend-net, db-net, monitoring-net]
+    networks: [front-net, db-net]
     restart: unless-stopped
     deploy: { resources: { limits: { memory: 160M } } }
 
@@ -49,7 +45,7 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Задайте ADMIN_PASSWORD в файле .env}
     depends_on:
       postgres: { condition: service_healthy }
-    networks: [backend-net, db-net, monitoring-net]
+    networks: [front-net, db-net]
     restart: unless-stopped
     deploy: { resources: { limits: { memory: 128M } } }
 
@@ -62,7 +58,7 @@ services:
       EXPIRY_WARN_DAYS: ${EXPIRY_WARN_DAYS:-30}
     depends_on:
       postgres: { condition: service_healthy }
-    networks: [backend-net, db-net]
+    networks: [db-net]
     restart: unless-stopped
     deploy: { resources: { limits: { memory: 64M } } }
 
@@ -86,67 +82,9 @@ services:
     restart: unless-stopped
     deploy: { resources: { limits: { memory: 192M } } }
 
-  redis:
-    image: redis:7-alpine
-    command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-    networks: [backend-net]
-    restart: unless-stopped
-    deploy: { resources: { limits: { memory: 48M } } }
-
-  prometheus:
-    image: prom/prometheus:v2.55.1
-    command:
-      - --config.file=/etc/prometheus/prometheus.yml
-      - --storage.tsdb.retention.time=7d
-      - --web.external-url=/prometheus/
-      - --web.route-prefix=/
-    volumes:
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - prometheus-data:/prometheus
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9090/-/healthy"]
-      interval: 15s
-      timeout: 3s
-      retries: 5
-    networks: [monitoring-net]
-    restart: unless-stopped
-    deploy: { resources: { limits: { memory: 192M } } }
-
-  grafana:
-    image: grafana/grafana-oss:11.4.0
-    environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Задайте GRAFANA_ADMIN_PASSWORD в файле .env}
-      GF_SERVER_ROOT_URL: "%(protocol)s://%(domain)s/grafana/"
-      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
-      GF_USERS_ALLOW_SIGN_UP: "false"
-    volumes:
-      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
-      - grafana-data:/var/lib/grafana
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/api/health"]
-      interval: 15s
-      timeout: 3s
-      retries: 5
-      start_period: 30s
-    depends_on:
-      prometheus: { condition: service_healthy }
-    networks: [monitoring-net]
-    restart: unless-stopped
-    deploy: { resources: { limits: { memory: 256M } } }
-
 networks:
-  frontend-net: {}                    # gateway и внешний мир
-  backend-net: { internal: true }     # gateway, api, auth, worker, redis
-  db-net: { internal: true }          # только сервисы с доступом к БД и сама БД
-  monitoring-net: { internal: true }  # Prometheus, Grafana и то, что они опрашивают
+  front-net: {}                    # gateway, api, auth; единственная сеть с выходом наружу
+  db-net: { internal: true }        # api, auth, worker и БД; наружу не выходит
 
 volumes:
   pgdata:
-  prometheus-data:
-  grafana-data:

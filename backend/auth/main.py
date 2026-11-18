@@ -6,7 +6,6 @@ from typing import Literal
 import jwt
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
@@ -158,7 +157,3 @@ def delete_user(user_id: int, db: Session = Depends(get_db), me=Depends(admin_pa
     db.delete(user)
     db.commit()
 
-
-Instrumentator(excluded_handlers=["/metrics", "/health", "/auth/health"]).instrument(app).expose(
-    app, include_in_schema=False
-)

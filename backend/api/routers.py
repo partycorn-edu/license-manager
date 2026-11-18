@@ -6,7 +6,6 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from api import cache
 from api.deps import current_user, require_admin
 from api.schemas import (
     AssignmentIn, AssignmentOut, EmployeeIn, EmployeeOut, LicenseIn, LicenseOut,
@@ -52,7 +51,6 @@ def save(db: Session) -> None:
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "Такая запись уже существует")
-    cache.invalidate()
 
 
 # ---------- ПО ----------
@@ -251,8 +249,4 @@ def read_one(obj_id: int, db: Session = Depends(get_db), _=Depends(require_admin
 # ---------- Дашборд ----------
 @router.get("/dashboard")
 def dashboard(db: Session = Depends(get_db), _=Depends(current_user)):
-    data = cache.get_dashboard()
-    if data is None:
-        data = build_dashboard(db, date.today(), settings.expiry_warn_days)
-        cache.set_dashboard(data)
-    return data
+    return build_dashboard(db, date.today(), settings.expiry_warn_days)

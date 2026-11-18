@@ -3,7 +3,6 @@ import os
 # Настройки до импорта приложения: SQLite в памяти и тестовый секрет
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["JWT_SECRET"] = "test-secret"
-os.environ["REDIS_ENABLED"] = "false"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

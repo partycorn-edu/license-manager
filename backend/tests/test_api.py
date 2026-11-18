@@ -137,7 +137,5 @@ def test_delete_software_with_licenses_blocked(api, admin_h):
     assert api.delete(f"/api/software/{sw}", headers=admin_h).status_code == 409
 
 
-def test_health_and_metrics(api):
+def test_health(api):
     assert api.get("/health").json()["status"] == "ok"
-    text = api.get("/metrics").text
-    assert "lic_seats_total" in text and "lic_licenses_expiring_soon" in text
